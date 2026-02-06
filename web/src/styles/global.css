@@ -1,16 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary-50: #f0f9ff;
-  --color-primary-100: #e0f2fe;
-  --color-primary-200: #bae6fd;
-  --color-primary-300: #7dd3fc;
-  --color-primary-400: #38bdf8;
-  --color-primary-500: #0ea5e9;
-  --color-primary-600: #0284c7;
-  --color-primary-700: #0369a1;
-  --color-primary-800: #075985;
-  --color-primary-900: #0c4a6e;
+  /* ── Cyber-HUD Core Palette ── */
+  --color-bg-depth: #020617;
+  --color-grid-line: #172554;
+  --color-neon: #00E5FF;
+  --color-core-glow: #E0F7FA;
+
+  /* Semantic mapping (keeps existing Tailwind references working) */
+  --color-primary-300: #67e8f9;
+  --color-primary-400: #22d3ee;
+  --color-primary-500: #00E5FF;
+  --color-primary-600: #00b8cc;
+  --color-primary-700: #0e7490;
+  --color-primary-800: #155e75;
+  --color-primary-900: #164e63;
 
   --color-accent-400: #a78bfa;
   --color-accent-500: #8b5cf6;
@@ -26,72 +30,122 @@
   --color-danger-500: #ef4444;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* ── Base ── */
+body {
+  background-color: #020617;
+  color: #E0F7FA;
+  font-family: 'Courier New', Courier, monospace;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #020617; }
+::-webkit-scrollbar-thumb { background: #172554; border: 1px solid rgba(0, 229, 255, 0.3); }
+::-webkit-scrollbar-thumb:hover { background: #00E5FF; }
+
+/* ── HUD Panel (replaces glassmorphism) ── */
+.glass, .hud-panel {
+  background: rgba(2, 6, 23, 0.85);
+  backdrop-filter: blur(4px);
+  border: 1px solid #00E5FF;
+  box-shadow:
+    0 0 8px rgba(0, 229, 255, 0.1),
+    inset 0 0 15px rgba(0, 229, 255, 0.03);
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
-  border-radius: 3px;
+.glass-light, .hud-panel-light {
+  background: rgba(23, 37, 84, 0.35);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(0, 229, 255, 0.4);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.5);
-}
-
-/* Glassmorphism utility */
-.glass {
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(56, 189, 248, 0.1);
-}
-
-.glass-light {
-  background: rgba(30, 41, 59, 0.5);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.1);
-}
-
-/* Glow effects */
+/* ── Glow Utilities ── */
 .glow-primary {
-  box-shadow: 0 0 20px rgba(56, 189, 248, 0.15),
-              0 0 60px rgba(56, 189, 248, 0.05);
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.25), 0 0 40px rgba(0, 229, 255, 0.08);
 }
-
 .glow-accent {
-  box-shadow: 0 0 20px rgba(139, 92, 246, 0.15),
-              0 0 60px rgba(139, 92, 246, 0.05);
+  box-shadow: 0 0 15px rgba(139, 92, 246, 0.25), 0 0 40px rgba(139, 92, 246, 0.08);
 }
 
-/* Animated gradient background */
+/* ── Text Glow ── */
+.text-glow { text-shadow: 0 0 8px rgba(0, 229, 255, 0.6); }
+
+/* ── Grid Background Animation ── */
+@keyframes grid-scroll {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 60px; }
+}
+.animate-grid-scroll {
+  animation: grid-scroll 3s linear infinite;
+}
+
+/* Fade mask for perspective grid */
+.perspective-grid-fade {
+  mask-image: linear-gradient(to top, black 20%, transparent 100%);
+}
+
+/* ── Progress Bar Stripes ── */
+@keyframes progress-stripes {
+  from { background-position: 20px 0; }
+  to   { background-position: 0 0; }
+}
+
+/* ── Glitch Text Effect ── */
+.glitch-text { position: relative; }
+.glitch-text::before,
+.glitch-text::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0; left: 0;
+  opacity: 0.8;
+}
+.glitch-text::before {
+  color: #ff00ff;
+  z-index: -1;
+  animation: glitch-1 2s infinite linear alternate-reverse;
+}
+.glitch-text::after {
+  color: #00ffff;
+  z-index: -2;
+  animation: glitch-2 3s infinite linear alternate-reverse;
+}
+
+@keyframes glitch-1 {
+  0%   { clip-path: inset(20% 0 80% 0); transform: translate(-2px, 0); }
+  20%  { clip-path: inset(60% 0 10% 0); transform: translate(2px, 0); }
+  40%  { clip-path: inset(40% 0 50% 0); transform: translate(-2px, 0); }
+  60%  { clip-path: inset(80% 0  5% 0); transform: translate(2px, 0); }
+  80%  { clip-path: inset(10% 0 60% 0); transform: translate(-1px, 0); }
+  100% { clip-path: inset(30% 0 30% 0); transform: translate(1px, 0); }
+}
+@keyframes glitch-2 {
+  0%   { clip-path: inset(10% 0 60% 0); transform: translate(2px, 0); }
+  20%  { clip-path: inset(30% 0 20% 0); transform: translate(-2px, 0); }
+  40%  { clip-path: inset(70% 0 10% 0); transform: translate(2px, 0); }
+  60%  { clip-path: inset(20% 0 50% 0); transform: translate(-2px, 0); }
+  80%  { clip-path: inset(50% 0 30% 0); transform: translate(1px, 0); }
+  100% { clip-path: inset( 0% 0 80% 0); transform: translate(-2px, 0); }
+}
+
+/* ── Animated gradient (kept for compatibility) ── */
 .animated-gradient {
-  background: linear-gradient(
-    135deg,
-    rgba(56, 189, 248, 0.05) 0%,
-    rgba(139, 92, 246, 0.05) 50%,
-    rgba(56, 189, 248, 0.05) 100%
+  background: linear-gradient(135deg,
+    rgba(0,229,255,0.05) 0%,
+    rgba(139,92,246,0.05) 50%,
+    rgba(0,229,255,0.05) 100%
   );
   background-size: 200% 200%;
   animation: gradient-shift 8s ease infinite;
 }
-
 @keyframes gradient-shift {
   0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+  50%      { background-position: 100% 50%; }
 }
 
-/* Pulse ring animation */
 .pulse-ring {
   animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
-
 @keyframes pulse-ring {
   0%, 100% { opacity: 0.3; transform: scale(1); }
-  50% { opacity: 0.1; transform: scale(1.05); }
+  50%      { opacity: 0.1; transform: scale(1.05); }
 }

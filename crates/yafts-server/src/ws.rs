@@ -79,7 +79,7 @@ async fn handle_ws_connection(socket: WebSocket, state: AppState, device_name: S
 
     // Send device snapshot
     let device_snapshot = ServerMessage::DevicesUpdated {
-        devices: state.session.device_snapshot(),
+        devices: state.session.get_client_devices(),
     };
     if let Ok(json) = serde_json::to_string(&device_snapshot) {
         let _ = sender.send(Message::Text(json.into())).await;
@@ -185,6 +185,21 @@ async fn handle_client_message(
                     state.pool.remove_file(&file_id);
                 } else {
                     warn!(%device_id, %file_id, "Unauthorized file removal attempt");
+                    let error_msg = ServerMessage::Error {
+                        message: "You are not allowed to remove this file.".to_string(),
+                    };
+                    if let Ok(json) = serde_json::to_string(&error_msg) {
+                        let mut s = sender.lock().await;
+                        let _ = s.send(Message::Text(json.into())).await;
+                    }
+                }
+            } else {
+                let error_msg = ServerMessage::Error {
+                    message: "File not found in pool.".to_string(),
+                };
+                if let Ok(json) = serde_json::to_string(&error_msg) {
+                    let mut s = sender.lock().await;
+                    let _ = s.send(Message::Text(json.into())).await;
                 }
             }
         }

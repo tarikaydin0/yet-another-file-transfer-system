@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -15,7 +15,7 @@ import { useDeviceStore } from '../stores/deviceStore';
 import { useTransferStore } from '../stores/transferStore';
 import { uploadFileToPipe } from '../services/api';
 
-import type { PoolEntry, TransferInfo } from '../types';
+import type { PoolEntry } from '../types';
 
 type SidePanel = 'devices' | null;
 
@@ -29,68 +29,103 @@ export default function Session() {
   const wsHost = host || window.location.host;
   const wsUrl = `${wsProtocol}://${wsHost}/api/ws?token=${token}`;
 
-  useWebSocket(wsUrl);
-  const { myDeviceId, connected } = useDeviceStore();
+  const { shareFile, requestTransfer, removeFileFromPool } = useWebSocket(wsUrl);
+  const { myDeviceId } = useDeviceStore();
+  const transfers = useTransferStore((state) => state.transfers);
   const { updateTransfer, completeTransfer, failTransfer } = useTransferStore();
 
   const [sidePanel, setSidePanel] = useState<SidePanel>(null);
-  const [uploading, setUploading] = useState(false);
   const [showQr, setShowQr] = useState(false);
 
   const togglePanel = (panel: SidePanel) =>
     setSidePanel((prev) => (prev === panel ? null : panel));
 
+  const pendingFilesRef = useRef<Map<string, File[]>>(new Map());
+  const startedTransfersRef = useRef<Set<string>>(new Set());
+
+  const getPendingKey = (fileName: string, fileSize: number) =>
+    `${fileName}:${fileSize}`;
+
+  const enqueuePendingFile = (file: File) => {
+    const key = getPendingKey(file.name, file.size);
+    const list = pendingFilesRef.current.get(key) ?? [];
+    list.push(file);
+    pendingFilesRef.current.set(key, list);
+  };
+
+  const dequeuePendingFile = (fileName: string, fileSize: number) => {
+    const key = getPendingKey(fileName, fileSize);
+    const list = pendingFilesRef.current.get(key);
+    if (!list || list.length === 0) return null;
+    // Return the file without removing it so it can be downloaded multiple times
+    return list[0] ?? null;
+  };
+
   // Handle file sharing
   const handleFilesSelected = useCallback(
     async (files: File[]) => {
-      setUploading(true);
       for (const file of files) {
-        const transferId = crypto.randomUUID();
-        const transferInfo: TransferInfo = {
-          transfer_id: transferId,
-          file_id: transferId,
-          file_name: file.name,
-          file_size: file.size,
-          sender_device_id: myDeviceId || 'unknown',
-          receiver_device_id: null,
-          status: 'in_progress' as const,
-          bytes_transferred: 0,
-          chunk_index: null,
-          total_chunks: 1,
-          started_at: new Date().toISOString(),
-        };
-        updateTransfer(transferInfo);
-
-        try {
-          await uploadFileToPipe(transferId, file, {
-            fileName: file.name,
-            onProgress: (loaded: number, _total: number) => {
-              updateTransfer({
-                ...transferInfo,
-                bytes_transferred: loaded,
-              });
-            },
-          });
-          completeTransfer(transferId);
-        } catch (e) {
-          failTransfer(transferId, e instanceof Error ? e.message : 'Upload failed');
-        }
+        enqueuePendingFile(file);
+        shareFile(file.name, file.size);
       }
-      setUploading(false);
     },
-    [myDeviceId, updateTransfer, completeTransfer, failTransfer]
+    [shareFile]
   );
 
   // Handle file download
-  const handleFileClick = useCallback((entry: PoolEntry) => {
-    const pipeUrl = `/api/pipe/${entry.metadata.file_id}`;
-    window.open(pipeUrl, '_blank');
-  }, []);
+  const handleFileClick = useCallback(
+    (entry: PoolEntry) => {
+      requestTransfer(entry.metadata.file_id);
+    },
+    [requestTransfer]
+  );
 
-  const handleRemoveFile = useCallback((_fileId: string) => {
-    // Send WS message to remove file from pool
-    // This would send a ClientMessage::RemoveFile
-  }, []);
+  const handleRemoveFile = useCallback((fileId: string) => {
+    removeFileFromPool(fileId);
+  }, [removeFileFromPool]);
+
+  useEffect(() => {
+    if (!myDeviceId) return;
+
+    transfers.forEach((transfer) => {
+      if (startedTransfersRef.current.has(transfer.transfer_id)) return;
+
+      if (transfer.receiver_device_id === myDeviceId) {
+        startedTransfersRef.current.add(transfer.transfer_id);
+        const pipeUrl = `/api/pipe/${transfer.transfer_id}`;
+        window.open(pipeUrl, '_blank');
+        return;
+      }
+
+      if (transfer.sender_device_id === myDeviceId) {
+        const file = dequeuePendingFile(transfer.file_name, transfer.file_size);
+        if (!file) {
+          console.warn('[YAFTS] No pending file found for transfer', transfer);
+          return;
+        }
+
+        startedTransfersRef.current.add(transfer.transfer_id);
+
+        uploadFileToPipe(transfer.transfer_id, file, {
+          fileName: file.name,
+          onProgress: (loaded: number) => {
+            updateTransfer({
+              ...transfer,
+              bytes_transferred: loaded,
+              status: 'in_progress',
+            });
+          },
+        })
+          .then(() => completeTransfer(transfer.transfer_id))
+          .catch((e) =>
+            failTransfer(
+              transfer.transfer_id,
+              e instanceof Error ? e.message : 'Upload failed'
+            )
+          );
+      }
+    });
+  }, [transfers, myDeviceId, updateTransfer, completeTransfer, failTransfer]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -109,15 +144,6 @@ export default function Session() {
             <div className="mb-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-white">Shared Files</h2>
-                {uploading && (
-                  <motion.span
-                    className="text-sm text-primary-400"
-                    animate={{ opacity: [1, 0.5, 1] }}
-                    transition={{ repeat: Infinity, duration: 1.5 }}
-                  >
-                    Uploading...
-                  </motion.span>
-                )}
               </div>
               <PoolGrid
                 onFileClick={handleFileClick}

@@ -14,19 +14,19 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'siz
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-400 hover:to-primary-500 text-white shadow-lg shadow-primary-500/25',
+    'bg-[rgba(0,229,255,0.1)] border border-[#00E5FF] text-[#00E5FF] hover:bg-[#00E5FF] hover:text-[#020617] shadow-[0_0_10px_rgba(0,229,255,0.2)] hover:shadow-[0_0_20px_rgba(0,229,255,0.5)]',
   secondary:
-    'bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600',
+    'bg-slate-900/50 border border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-200',
   danger:
-    'bg-danger-500/10 hover:bg-danger-500/20 text-danger-400 border border-danger-500/30',
+    'bg-red-900/20 border border-red-500/50 text-red-500 hover:bg-red-500/10 hover:border-red-500',
   ghost:
-    'bg-transparent hover:bg-slate-700/50 text-slate-300',
+    'bg-transparent hover:bg-slate-800/50 text-slate-400 hover:text-[#00E5FF]',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs rounded-lg gap-1.5',
-  md: 'px-4 py-2 text-sm rounded-xl gap-2',
-  lg: 'px-6 py-3 text-base rounded-xl gap-2.5',
+  sm: 'px-3 py-1 text-xs gap-1.5',
+  md: 'px-5 py-2 text-sm gap-2',
+  lg: 'px-8 py-3 text-base gap-2.5',
 };
 
 export default function Button({
@@ -45,9 +45,12 @@ export default function Button({
     <motion.button
       whileHover={{ scale: disabled ? 1 : 1.02 }}
       whileTap={{ scale: disabled ? 1 : 0.98 }}
-      className={`inline-flex items-center justify-center font-medium transition-colors ${variantClasses[variant]} ${sizeClasses[size]} ${
+      className={`inline-flex items-center justify-center font-mono uppercase tracking-wider transition-all duration-300 ${variantClasses[variant]} ${sizeClasses[size]} ${
         disabled || loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
       } ${extraClass || ''}`}
+      style={{
+        clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',
+      }}
       disabled={disabled || loading}
       {...safeProps}
     >

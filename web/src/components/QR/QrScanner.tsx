@@ -40,7 +40,9 @@ export default function QrScanner({ onScanResult, onClose }: QrScannerProps) {
                 host_ip: url.hostname,
                 port: parseInt(url.port || (url.protocol === 'https:' ? '443' : '80'), 10),
                 session_token: token,
-                tls: url.protocol === 'https:',
+                session_id: '',
+                cert_fingerprint: null,
+                protocol_version: '1',
               };
               stopScanning();
               onScanResult(payload);

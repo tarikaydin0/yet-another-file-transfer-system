@@ -101,6 +101,15 @@ impl SessionManager {
         self.devices.iter().map(|r| r.value().clone()).collect()
     }
 
+    /// Get devices visible to clients (excludes the host device).
+    pub fn get_client_devices(&self) -> Vec<DeviceInfo> {
+        self.devices
+            .iter()
+            .filter(|r| *r.key() != self.host_device_id)
+            .map(|r| r.value().clone())
+            .collect()
+    }
+
     /// Get the number of connected devices.
     pub fn device_count(&self) -> usize {
         self.devices.len()

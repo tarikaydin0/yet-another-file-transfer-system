@@ -16,7 +16,39 @@ pub fn build_router(state: AppState) -> Router {
         .allow_methods(Any)
         .allow_headers(Any);
 
-    let pipe_state = PipeState::new(state.pipe_registry.clone());
+    // Create pipe state with a completion callback that broadcasts to WebSocket clients
+    let event_bus = state.event_bus.clone();
+    let active_transfers = state.active_transfers.clone();
+    let pool = state.pool.clone();
+
+    let pipe_state = PipeState::new(state.pipe_registry.clone())
+        .with_completion_callback(move |transfer_id| {
+            // Update transfer status and capture a snapshot for broadcast.
+            let mut file_id = yafts_core::FileId::default();
+            let mut transfer_snapshot = None;
+
+            if let Some(mut transfer) = active_transfers.get_mut(&transfer_id) {
+                transfer.status = yafts_core::TransferStatus::Completed;
+                transfer.bytes_transferred = transfer.file_size;
+                file_id = transfer.file_id;
+                transfer_snapshot = Some(transfer.clone());
+            }
+
+            if let Some(info) = transfer_snapshot {
+                event_bus.broadcast(yafts_pool::PoolEvent::TransferProgress(info));
+            }
+
+            // Broadcast completion to all WebSocket clients
+            event_bus.broadcast(yafts_pool::PoolEvent::TransferCompleted {
+                transfer_id,
+                file_id,
+            });
+
+            // Increment download count in the pool
+            if file_id != yafts_core::FileId::default() {
+                pool.increment_download_count(&file_id);
+            }
+        });
 
     // API routes
     let api_routes = Router::new()

@@ -16,15 +16,39 @@ use yafts_core::TransferId;
 use crate::pipe::{PipeReceiver, PipeResponse, PipeSender, PipeSenderMeta};
 use crate::registry::PipeRegistry;
 
+/// Callback type for broadcasting transfer completion.
+type CompletionCallback = Arc<dyn Fn(TransferId) + Send + Sync>;
+
 /// Shared state for pipe handlers.
 #[derive(Clone)]
 pub struct PipeState {
     pub registry: PipeRegistry,
+    /// Optional callback invoked when a pipe transfer completes.
+    pub on_transfer_complete: Option<CompletionCallback>,
 }
 
 impl PipeState {
     pub fn new(registry: PipeRegistry) -> Self {
-        Self { registry }
+        Self {
+            registry,
+            on_transfer_complete: None,
+        }
+    }
+
+    /// Set a callback that will be invoked when a pipe transfer completes.
+    pub fn with_completion_callback<F>(mut self, cb: F) -> Self
+    where
+        F: Fn(TransferId) + Send + Sync + 'static,
+    {
+        self.on_transfer_complete = Some(Arc::new(cb));
+        self
+    }
+
+    /// Notify that a transfer has completed.
+    fn notify_completion(&self, transfer_id: TransferId) {
+        if let Some(ref cb) = self.on_transfer_complete {
+            cb(transfer_id);
+        }
     }
 }
 
@@ -96,7 +120,7 @@ pub async fn handle_upload(
             pipe.transfer();
             drop(pipe);
             // Wait for status messages
-            return wait_for_sender_completion(&mut status_rx, transfer_id).await;
+            return wait_for_sender_completion(&mut status_rx, transfer_id, &state).await;
         }
     }
 
@@ -111,7 +135,7 @@ pub async fn handle_upload(
             match msg {
                 Some(status) => {
                     info!(%transfer_id, %status, "Transfer status received");
-                    wait_for_sender_completion(&mut status_rx, transfer_id).await
+                    wait_for_sender_completion(&mut status_rx, transfer_id, &state).await
                 }
                 None => {
                     warn!(%transfer_id, "Status channel closed unexpectedly");
@@ -132,6 +156,7 @@ pub async fn handle_upload(
 async fn wait_for_sender_completion(
     status_rx: &mut mpsc::Receiver<String>,
     transfer_id: TransferId,
+    state: &PipeState,
 ) -> Response {
     // Collect remaining status messages until the channel closes
     // (channel closes when the body is fully consumed or an error occurs)
@@ -144,6 +169,10 @@ async fn wait_for_sender_completion(
     }
 
     info!(%transfer_id, %last_status, "Sender transfer completed");
+
+    // Notify that the transfer is complete so all WebSocket clients get updated
+    state.notify_completion(transfer_id);
+
     (StatusCode::OK, last_status).into_response()
 }
 

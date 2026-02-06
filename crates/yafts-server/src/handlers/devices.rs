@@ -15,7 +15,7 @@ pub struct DevicesResponse {
 
 /// GET /api/devices — get all connected devices.
 pub async fn get_devices(State(state): State<AppState>) -> impl IntoResponse {
-    let devices = state.session.get_all_devices();
+    let devices = state.session.get_client_devices();
     let total_count = devices.len();
 
     Json(DevicesResponse {
