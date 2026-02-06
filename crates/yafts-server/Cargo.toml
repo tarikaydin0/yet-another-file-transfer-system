@@ -34,3 +34,6 @@ rust-embed = { workspace = true }
 mime_guess = { workspace = true }
 anyhow = { workspace = true }
 open = "5"
+
+[build-dependencies]
+winresource = "0.1"

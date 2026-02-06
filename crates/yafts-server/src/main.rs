@@ -34,9 +34,9 @@ struct Cli {
     #[arg(long, default_value_t = false)]
     no_mdns: bool,
 
-    /// Open browser automatically
+    /// Do NOT open browser automatically
     #[arg(long, default_value_t = false)]
-    open: bool,
+    no_open: bool,
 
     /// Data directory for certificates and runtime data
     #[arg(long, default_value = "yafts-data")]
@@ -69,7 +69,7 @@ async fn main() -> anyhow::Result<()> {
     config.tls_enabled = !cli.no_tls;
     config.mdns_enabled = !cli.no_mdns;
     config.data_dir = cli.data_dir;
-    config.open_browser = cli.open;
+    config.open_browser = !cli.no_open;
 
     if let Some(name) = cli.name {
         config.device_name = name;
@@ -158,9 +158,11 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // Open browser
+    // Open browser with token so user lands directly in session
     if config.open_browser {
-        let _ = open::that(&url);
+        let browser_url = format!("{}://{}:{}/?token={}", protocol, "localhost", config.port, state.token_manager.token());
+        info!("Opening browser: {}", browser_url);
+        let _ = open::that(&browser_url);
     }
 
     // Spawn stale pipe cleanup task
