@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import AnimatedContainer, { StaggerContainer, StaggerChild } from '../components/Common/AnimatedContainer';
 import Button from '../components/Common/Button';
 import QrScanner from '../components/QR/QrScanner';
@@ -8,8 +8,17 @@ import type { PairingPayload } from '../types';
 
 export default function Home() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [showScanner, setShowScanner] = useState(false);
   const [joinCode, setJoinCode] = useState('');
+
+  // Auto-redirect to session if token is in URL (server auto-open)
+  useEffect(() => {
+    const token = searchParams.get('token');
+    if (token) {
+      navigate(`/session?token=${encodeURIComponent(token)}`, { replace: true });
+    }
+  }, [searchParams, navigate]);
 
   function handleHost() {
     // Connect to local server directly

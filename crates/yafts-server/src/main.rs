@@ -5,12 +5,13 @@ mod state;
 mod ws;
 
 use clap::Parser;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 use tracing_subscriber::EnvFilter;
 
 use yafts_core::AppConfig;
 use yafts_discovery::get_local_ip;
 use yafts_qr::{generate_qr_terminal, PairingPayloadBuilder};
+use yafts_security::TlsConfig;
 
 use crate::state::AppState;
 
@@ -26,9 +27,9 @@ struct Cli {
     #[arg(short = 'n', long)]
     name: Option<String>,
 
-    /// Disable TLS (for development/debugging)
+    /// Enable TLS with self-signed certificate
     #[arg(long, default_value_t = false)]
-    no_tls: bool,
+    tls: bool,
 
     /// Disable mDNS discovery
     #[arg(long, default_value_t = false)]
@@ -66,7 +67,7 @@ async fn main() -> anyhow::Result<()> {
     // Config
     let mut config = AppConfig::default();
     config.port = cli.port;
-    config.tls_enabled = !cli.no_tls;
+    config.tls_enabled = cli.tls;
     config.mdns_enabled = !cli.no_mdns;
     config.data_dir = cli.data_dir;
     config.open_browser = !cli.no_open;
@@ -82,14 +83,21 @@ async fn main() -> anyhow::Result<()> {
     );
 
     // TLS setup (optional)
-    let cert_fingerprint = None;
-    // TLS is stubbed for initial development — can be enabled later
-    // if config.tls_enabled {
-    //     match yafts_security::TlsConfig::new(&host_ip, Some(&config.data_dir)) {
-    //         Ok(tls) => cert_fingerprint = Some(tls.cert_fingerprint),
-    //         Err(e) => warn!("TLS setup failed, continuing without TLS: {}", e),
-    //     }
-    // }
+    let mut cert_fingerprint = None;
+    let mut tls_acceptor = None;
+    if config.tls_enabled {
+        match TlsConfig::new(&host_ip, Some(&config.data_dir)) {
+            Ok(tls) => {
+                info!("TLS enabled — self-signed certificate generated");
+                cert_fingerprint = Some(tls.cert_fingerprint.clone());
+                tls_acceptor = Some(tls.acceptor);
+            }
+            Err(e) => {
+                warn!("TLS setup failed, falling back to HTTP: {}", e);
+                config.tls_enabled = false;
+            }
+        }
+    }
 
     // Create app state
     let state = AppState::new(
@@ -182,7 +190,38 @@ async fn main() -> anyhow::Result<()> {
     info!(%bind_addr, "Server listening");
 
     let listener = tokio::net::TcpListener::bind(&bind_addr).await?;
-    axum::serve(listener, app).await?;
+
+    if let Some(acceptor) = tls_acceptor {
+        // TLS mode — accept TCP, wrap with TLS, then serve
+        info!("Serving with TLS (HTTPS)");
+        loop {
+            let (stream, addr) = listener.accept().await?;
+            let acceptor = acceptor.clone();
+            let app = app.clone();
+            tokio::spawn(async move {
+                match acceptor.accept(stream).await {
+                    Ok(tls_stream) => {
+                        let io = hyper_util::rt::TokioIo::new(tls_stream);
+                        let service = hyper_util::service::TowerToHyperService::new(app);
+                        if let Err(e) = hyper_util::server::conn::auto::Builder::new(
+                            hyper_util::rt::TokioExecutor::new(),
+                        )
+                        .serve_connection(io, service)
+                        .await
+                        {
+                            tracing::debug!("Connection error from {}: {}", addr, e);
+                        }
+                    }
+                    Err(e) => {
+                        tracing::debug!("TLS handshake failed from {}: {}", addr, e);
+                    }
+                }
+            });
+        }
+    } else {
+        // Plain HTTP mode
+        axum::serve(listener, app).await?;
+    }
 
     Ok(())
 }
