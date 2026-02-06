@@ -11,6 +11,7 @@ use crate::state::AppState;
 #[derive(Serialize)]
 pub struct QrResponse {
     pub svg: String,
+    pub pairing_url: String,
     pub payload_json: String,
     pub short_code: String,
     pub session_id: String,
@@ -38,9 +39,11 @@ pub async fn get_qr(State(state): State<AppState>) -> impl IntoResponse {
         builder
     };
 
+    let pairing_url = builder.build_url();
     let payload_json = builder.build_json();
 
-    let svg = match generate_qr_svg(&payload_json) {
+    // QR code encodes the URL so phones open the browser directly
+    let svg = match generate_qr_svg(&pairing_url) {
         Ok(s) => s,
         Err(e) => {
             return (
@@ -62,6 +65,7 @@ pub async fn get_qr(State(state): State<AppState>) -> impl IntoResponse {
 
     Json(QrResponse {
         svg,
+        pairing_url,
         payload_json,
         short_code,
         session_id: state.session.session_id().to_string(),
@@ -79,9 +83,9 @@ pub async fn get_qr_svg(State(state): State<AppState>) -> impl IntoResponse {
         state.session.session_id(),
     );
 
-    let payload_json = builder.build_json();
+    let pairing_url = builder.build_url();
 
-    match generate_qr_svg(&payload_json) {
+    match generate_qr_svg(&pairing_url) {
         Ok(svg) => ([(header::CONTENT_TYPE, "image/svg+xml")], svg).into_response(),
         Err(e) => (
             axum::http::StatusCode::INTERNAL_SERVER_ERROR,

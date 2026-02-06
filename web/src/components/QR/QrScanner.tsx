@@ -32,6 +32,24 @@ export default function QrScanner({ onScanResult, onClose }: QrScannerProps) {
         { fps: 10, qrbox: { width: 250, height: 250 } },
         (decodedText) => {
           try {
+            // Try URL format first (new format)
+            const url = new URL(decodedText);
+            const token = url.searchParams.get('token');
+            if (token) {
+              const payload: PairingPayload = {
+                host_ip: url.hostname,
+                port: parseInt(url.port || (url.protocol === 'https:' ? '443' : '80'), 10),
+                session_token: token,
+                tls: url.protocol === 'https:',
+              };
+              stopScanning();
+              onScanResult(payload);
+              return;
+            }
+          } catch {
+            // Not a URL, try JSON format (legacy)
+          }
+          try {
             const payload: PairingPayload = JSON.parse(decodedText);
             if (payload.host_ip && payload.port && payload.session_token) {
               stopScanning();

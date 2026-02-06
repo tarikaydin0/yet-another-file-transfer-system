@@ -7,7 +7,7 @@ import PoolGrid from '../components/Pool/PoolGrid';
 import FileDropZone from '../components/Pool/FileDropZone';
 import TransferList from '../components/Transfer/TransferList';
 import DeviceList from '../components/Devices/DeviceList';
-import QrDisplay from '../components/QR/QrDisplay';
+import QrModal from '../components/QR/QrModal';
 import AnimatedContainer from '../components/Common/AnimatedContainer';
 
 import { useWebSocket } from '../hooks/useWebSocket';
@@ -17,7 +17,7 @@ import { uploadFileToPipe } from '../services/api';
 
 import type { PoolEntry, TransferInfo } from '../types';
 
-type SidePanel = 'devices' | 'qr' | null;
+type SidePanel = 'devices' | null;
 
 export default function Session() {
   const [searchParams] = useSearchParams();
@@ -35,6 +35,7 @@ export default function Session() {
 
   const [sidePanel, setSidePanel] = useState<SidePanel>(null);
   const [uploading, setUploading] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   const togglePanel = (panel: SidePanel) =>
     setSidePanel((prev) => (prev === panel ? null : panel));
@@ -151,13 +152,9 @@ export default function Session() {
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            onClick={() => togglePanel('qr')}
-            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-              sidePanel === 'qr'
-                ? 'bg-accent-500 text-white'
-                : 'glass-light text-slate-400 hover:text-white'
-            }`}
-            title="QR Code"
+            onClick={() => setShowQr(true)}
+            className="w-10 h-10 rounded-xl flex items-center justify-center glass-light text-slate-400 hover:text-white transition-colors"
+            title="Share QR Code"
           >
             📱
           </motion.button>
@@ -180,17 +177,14 @@ export default function Session() {
                     <DeviceList />
                   </AnimatedContainer>
                 )}
-                {sidePanel === 'qr' && (
-                  <AnimatedContainer>
-                    <h2 className="text-lg font-semibold text-white mb-4">Share Session</h2>
-                    <QrDisplay />
-                  </AnimatedContainer>
-                )}
               </div>
             </motion.aside>
           )}
         </AnimatePresence>
       </div>
+
+      {/* QR Modal */}
+      <QrModal isOpen={showQr} onClose={() => setShowQr(false)} />
     </div>
   );
 }

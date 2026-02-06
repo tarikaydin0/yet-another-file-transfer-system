@@ -81,6 +81,7 @@ export interface PairingPayload {
 
 export interface QrResponse {
   svg: string;
+  pairing_url: string;
   payload_json: string;
   short_code: string;
   session_id: string;

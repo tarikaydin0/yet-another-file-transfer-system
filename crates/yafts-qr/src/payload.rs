@@ -51,4 +51,13 @@ impl PairingPayloadBuilder {
         );
         serde_json::to_string(&payload).unwrap_or_default()
     }
+
+    /// Build a pairing URL that opens the session directly in a browser.
+    pub fn build_url(&self) -> String {
+        let protocol = if self.cert_fingerprint.is_some() { "https" } else { "http" };
+        format!(
+            "{}://{}:{}/session?token={}",
+            protocol, self.host_ip, self.port, self.session_token
+        )
+    }
 }

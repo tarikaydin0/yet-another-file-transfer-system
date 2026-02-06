@@ -154,9 +154,9 @@ async fn main() -> anyhow::Result<()> {
         state.token_manager.token().to_string(),
         state.session.session_id(),
     );
-    let payload_json = payload_builder.build_json();
+    let pairing_url = payload_builder.build_url();
 
-    match generate_qr_terminal(&payload_json) {
+    match generate_qr_terminal(&pairing_url) {
         Ok(qr) => {
             println!("  Scan the QR code to connect:");
             println!("{}", qr);
