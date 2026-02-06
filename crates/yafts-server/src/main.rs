@@ -11,7 +11,6 @@ use tracing_subscriber::EnvFilter;
 use yafts_core::AppConfig;
 use yafts_discovery::get_local_ip;
 use yafts_qr::{generate_qr_terminal, PairingPayloadBuilder};
-use yafts_security::TlsConfig;
 
 use crate::state::AppState;
 
@@ -82,22 +81,15 @@ async fn main() -> anyhow::Result<()> {
         config.device_name
     );
 
-    // TLS setup (optional)
-    let mut cert_fingerprint = None;
-    let mut tls_acceptor = None;
-    if config.tls_enabled {
-        match TlsConfig::new(&host_ip, Some(&config.data_dir)) {
-            Ok(tls) => {
-                info!("TLS enabled — self-signed certificate generated");
-                cert_fingerprint = Some(tls.cert_fingerprint.clone());
-                tls_acceptor = Some(tls.acceptor);
-            }
-            Err(e) => {
-                warn!("TLS setup failed, falling back to HTTP: {}", e);
-                config.tls_enabled = false;
-            }
-        }
+    // TLS setup (disabled)
+    // NOTE: TLS feature is intentionally disabled for this build (HTTP only).
+    // If a user passes the --tls flag, it will be ignored to avoid generating
+    // self-signed certificates and writing keys to disk.
+    if cli.tls {
+        warn!("--tls was passed but TLS is disabled in this build; serving HTTP only");
     }
+    let cert_fingerprint: Option<String> = None;
+    let tls_acceptor: Option<tokio_rustls::TlsAcceptor> = None;
 
     // Create app state
     let state = AppState::new(

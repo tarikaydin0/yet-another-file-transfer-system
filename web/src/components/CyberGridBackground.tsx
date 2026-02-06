@@ -19,10 +19,15 @@ export function CyberGridBackground({ children }: CyberGridBackgroundProps) {
         }}
       />
 
-      {/* Perspective floor grid */}
-      <div className="fixed bottom-0 left-0 right-0 h-[40vh] z-0 pointer-events-none perspective-grid-fade">
+      {/* Perspective floor grid with smooth animation */}
+      <div className="fixed bottom-0 left-0 right-0 h-[40vh] z-0 pointer-events-none overflow-hidden"
+        style={{
+          maskImage: 'linear-gradient(to top, black 20%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to top, black 20%, transparent 100%)',
+        }}
+      >
         <div
-          className="w-full h-full animate-grid-scroll"
+          className="w-full h-full"
           style={{
             backgroundImage: `
               linear-gradient(#172554 1px, transparent 1px),
@@ -31,6 +36,8 @@ export function CyberGridBackground({ children }: CyberGridBackgroundProps) {
             backgroundSize: '60px 60px',
             transform: 'perspective(500px) rotateX(60deg)',
             transformOrigin: 'bottom',
+            animation: 'gridScroll 20s linear infinite',
+            willChange: 'background-position',
           }}
         />
       </div>
@@ -40,6 +47,18 @@ export function CyberGridBackground({ children }: CyberGridBackgroundProps) {
 
       {/* Scanline overlay */}
       <div className="fixed inset-0 z-[50] pointer-events-none bg-[linear-gradient(to_bottom,transparent_50%,rgba(0,0,0,0.3)_50%)] bg-[length:100%_4px] opacity-[0.07]" />
+
+      {/* Inline keyframes for smooth animation */}
+      <style>{`
+        @keyframes gridScroll {
+          0% {
+            background-position: 0 0;
+          }
+          100% {
+            background-position: 0 60px;
+          }
+        }
+      `}</style>
 
       {/* Content */}
       <div className="relative z-10 w-full min-h-screen">{children}</div>

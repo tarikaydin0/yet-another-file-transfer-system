@@ -10,6 +10,13 @@ interface QrModalProps {
 
 export default function QrModal({ isOpen, onClose }: QrModalProps) {
   const [qrData, setQrData] = useState<QrResponse | null>(null);
+
+  // Ensure SVG renders cleanly inside container
+  function normalizeSvg(svg: string) {
+    // Add inline sizing and display rules to the top-level <svg> element to avoid
+    // whitespace and alignment issues from exported SVGs.
+    return svg.replace(/<svg(\s|>)/i, '<svg style="display:block;width:100%;height:100%;"$1');
+  }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -18,6 +25,9 @@ export default function QrModal({ isOpen, onClose }: QrModalProps) {
     if (isOpen) {
       loadQr();
     }
+
+    // Reset copied state on open/close
+    if (!isOpen) setCopied(false);
   }, [isOpen]);
 
   async function loadQr() {
@@ -119,13 +129,14 @@ export default function QrModal({ isOpen, onClose }: QrModalProps) {
               >
                 {/* QR Code */}
                 <motion.div
-                  className="bg-white rounded-2xl p-4 shadow-lg mb-6"
+                  className="bg-white rounded-2xl p-2 shadow-lg mb-6 overflow-hidden flex items-center justify-center"
                   whileHover={{ scale: 1.03 }}
                   transition={{ type: 'spring', stiffness: 400 }}
                 >
                   <div
-                    dangerouslySetInnerHTML={{ __html: qrData.svg }}
-                    style={{ width: 240, height: 240 }}
+                    className="w-60 h-60"
+                    // Inject normalized SVG to ensure it sizes and centers correctly
+                    dangerouslySetInnerHTML={{ __html: normalizeSvg(qrData.svg) }}
                   />
                 </motion.div>
 

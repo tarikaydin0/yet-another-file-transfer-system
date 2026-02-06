@@ -13,6 +13,7 @@ import AnimatedContainer from '../components/Common/AnimatedContainer';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useDeviceStore } from '../stores/deviceStore';
 import { useTransferStore } from '../stores/transferStore';
+import { useUIStore } from '../stores/uiStore';
 import { uploadFileToPipe } from '../services/api';
 
 import type { PoolEntry } from '../types';
@@ -34,11 +35,7 @@ export default function Session() {
   const transfers = useTransferStore((state) => state.transfers);
   const { updateTransfer, completeTransfer, failTransfer } = useTransferStore();
 
-  const [sidePanel, setSidePanel] = useState<SidePanel>(null);
-  const [showQr, setShowQr] = useState(false);
-
-  const togglePanel = (panel: SidePanel) =>
-    setSidePanel((prev) => (prev === panel ? null : panel));
+  const { sidePanel, togglePanel, showQr, setShowQr } = useUIStore();
 
   const pendingFilesRef = useRef<Map<string, File[]>>(new Map());
   const startedTransfersRef = useRef<Set<string>>(new Set());
@@ -132,18 +129,18 @@ export default function Session() {
       <Header />
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Main content area */}
-        <main className="flex-1 overflow-y-auto p-6">
+        {/* Main content area - don't shrink below useful width */}
+        <main className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-6">
           <AnimatedContainer delay={0.1}>
             {/* Upload area */}
-            <div className="mb-6">
+            <div className="mb-4 sm:mb-6">
               <FileDropZone onFilesSelected={handleFilesSelected} />
             </div>
 
             {/* Pool section */}
-            <div className="mb-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-semibold text-white">Shared Files</h2>
+            <div className="mb-4 sm:mb-6">
+              <div className="flex items-center justify-between mb-3 sm:mb-4">
+                <h2 className="text-base sm:text-lg font-semibold text-white">Shared Files</h2>
               </div>
               <PoolGrid
                 onFileClick={handleFileClick}
@@ -154,37 +151,13 @@ export default function Session() {
 
             {/* Transfers section */}
             <div>
-              <h2 className="text-lg font-semibold text-white mb-4">Transfers</h2>
+              <h2 className="text-base sm:text-lg font-semibold text-white mb-3 sm:mb-4">Transfers</h2>
               <TransferList />
             </div>
           </AnimatedContainer>
         </main>
 
-        {/* Side panel toggle buttons */}
-        <div className="flex flex-col gap-2 p-2 self-start mt-4">
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            onClick={() => togglePanel('devices')}
-            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-              sidePanel === 'devices'
-                ? 'bg-primary-500 text-white'
-                : 'glass-light text-slate-400 hover:text-white'
-            }`}
-            title="Devices"
-          >
-            💻
-          </motion.button>
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            onClick={() => setShowQr(true)}
-            className="w-10 h-10 rounded-xl flex items-center justify-center glass-light text-slate-400 hover:text-white transition-colors"
-            title="Share QR Code"
-          >
-            📱
-          </motion.button>
-        </div>
+
 
         {/* Side panel */}
         <AnimatePresence>
@@ -194,7 +167,7 @@ export default function Session() {
               animate={{ width: 320, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="overflow-hidden border-l border-slate-800"
+              className="shrink-0 overflow-hidden border-l border-slate-800"
             >
               <div className="w-80 h-full overflow-y-auto p-4">
                 {sidePanel === 'devices' && (
