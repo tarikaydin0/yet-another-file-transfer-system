@@ -1,0 +1,29 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node / React
+web/node_modules/
+web/dist/
+web/.env
+web/.env.local
+
+# YAFTS runtime
+*.pem
+*.crt
+*.key
+yafts-data/
+
+# Logs
+*.log

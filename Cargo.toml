@@ -1,0 +1,80 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/yafts-core",
+    "crates/yafts-pipe",
+    "crates/yafts-pool",
+    "crates/yafts-discovery",
+    "crates/yafts-security",
+    "crates/yafts-qr",
+    "crates/yafts-server",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["YAFTS Contributors"]
+license = "MIT"
+description = "Yet Another File Transfer System — High-performance, secure LAN file transfer with shared pool"
+repository = "https://github.com/user/yet-another-file-transfer-system"
+
+[workspace.dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec", "io"] }
+futures = "0.3"
+
+# HTTP / Web
+axum = { version = "0.8", features = ["ws", "multipart"] }
+tower = { version = "0.5", features = ["full"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "fs", "compression-gzip"] }
+hyper = { version = "1", features = ["full"] }
+http-body = "1"
+http-body-util = "0.1"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Crypto / Security
+rustls = "0.23"
+tokio-rustls = "0.26"
+rcgen = "0.13"
+rand = "0.8"
+subtle = "2.6"
+sha2 = "0.10"
+
+# Data structures
+dashmap = "6.1"
+bytes = "1"
+uuid = { version = "1", features = ["v4", "v5", "serde"] }
+
+# Discovery
+mdns-sd = "0.11"
+if-addrs = "0.13"
+
+# QR Code
+qrcode = "0.14"
+
+# CLI
+clap = { version = "4", features = ["derive"] }
+
+# Error handling
+thiserror = "2"
+anyhow = "1"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Compression
+async-compression = { version = "0.4", features = ["tokio", "gzip", "zstd"] }
+
+# Embedding
+rust-embed = { version = "8", features = ["mime-guess"] }
+
+# Misc
+chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.22"
+hex = "0.4"
+mime_guess = "2"

@@ -1,0 +1,16 @@
+[package]
+name = "yafts-pool"
+version.workspace = true
+edition.workspace = true
+description = "Shared file pool and session management for YAFTS"
+
+[dependencies]
+yafts-core = { path = "../yafts-core" }
+tokio = { workspace = true }
+dashmap = { workspace = true }
+uuid = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+subtle = { workspace = true }

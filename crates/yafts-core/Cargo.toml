@@ -1,0 +1,16 @@
+[package]
+name = "yafts-core"
+version.workspace = true
+edition.workspace = true
+description = "Core types, error handling, configuration, and constants for YAFTS"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+bytes = { workspace = true }
+mime_guess = { workspace = true }
+hostname = "0.4"

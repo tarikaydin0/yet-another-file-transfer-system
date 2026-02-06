@@ -1,0 +1,11 @@
+[package]
+name = "yafts-qr"
+version.workspace = true
+edition.workspace = true
+description = "QR code generation for YAFTS device pairing"
+
+[dependencies]
+yafts-core = { path = "../yafts-core" }
+qrcode = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,14 @@
+[package]
+name = "yafts-discovery"
+version.workspace = true
+edition.workspace = true
+description = "mDNS-based LAN device discovery for YAFTS"
+
+[dependencies]
+yafts-core = { path = "../yafts-core" }
+mdns-sd = { workspace = true }
+if-addrs = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
