@@ -1,84 +1,70 @@
 # YAFTS — Yet Another File Transfer System
 
-High-performance, secure file transfer system for LAN devices. Rust backend + React animated Web UI with TCP-based HTTP piping, QR code pairing, and shared pool architecture.
+High-performance, secure file transfer system for LAN devices. Single Rust binary with embedded React Web UI, zero-copy HTTP piping, QR code pairing, and shared pool architecture.
+
+![YAFTS](https://img.shields.io/badge/version-0.1.0-cyan) ![Rust](https://img.shields.io/badge/rust-stable-orange) ![License](https://img.shields.io/badge/license-MIT-green)
+
+## Features
+
+- 🚀 **Zero-Copy Streaming** — Files never touch the server disk, streamed directly between devices
+- 📱 **QR Code Pairing** — Instant mobile connection via camera scan
+- 🔒 **Local Network Only** — No cloud, no internet, your data stays private
+- 🎨 **Modern Cyber UI** — Neon-themed interface with smooth animations
+- 📦 **Single Binary** — Frontend embedded in Rust executable, no separate server needed
+- 📡 **mDNS Discovery** — Automatic device discovery on local network
+- 📱 **Mobile Responsive** — Optimized for both desktop and mobile screens
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                   YAFTS Server (Axum)               │
-│                                                     │
-│  ┌──────────┐  ┌──────────┐  ┌───────────────────┐  │
-│  │ WebSocket│  │ REST API │  │  HTTP Pipe Engine  │  │
-│  │  Events  │  │  /pool   │  │ POST → Stream → GET│  │
-│  │  /ws     │  │  /devices│  │  /pipe/:id         │  │
-│  └──────────┘  └──────────┘  └───────────────────┘  │
-│                                                     │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐           │
-│  │  Shared  │  │  mDNS    │  │   TLS    │           │
-│  │   Pool   │  │ Discovery│  │ Security │           │
-│  └──────────┘  └──────────┘  └──────────┘           │
-└─────────────────────────────────────────────────────┘
-          ▲                           ▲
-          │ WebSocket (metadata)      │ HTTP Stream (file data)
-          ▼                           ▼
-┌─────────────────────────────────────────────────────┐
-│              React Web UI (Vite + Tailwind)         │
-│  ┌────────┐ ┌──────────┐ ┌─────────┐ ┌──────────┐  │
-│  │  Pool  │ │ Transfer │ │ Devices │ │ QR Code  │  │
-│  │  Grid  │ │  List    │ │  Panel  │ │ Scanner  │  │
-│  └────────┘ └──────────┘ └─────────┘ └──────────┘  │
-└─────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                    YAFTS Server (Rust/Axum)                 │
+│                                                             │
+│  ┌────────────┐  ┌────────────┐  ┌─────────────────────┐   │
+│  │ Static     │  │ REST API   │  │  HTTP Pipe Engine   │   │
+│  │ File Server│  │ /api/*     │  │  (Zero-Copy Relay)  │   │
+│  │ (embedded) │  │            │  │  /api/pipe/:id      │   │
+│  └────────────┘  └────────────┘  └─────────────────────┘   │
+│         │               │                   │               │
+│         │    ┌──────────────────────┐       │               │
+│         │    │  WebSocket Server    │       │               │
+│         │    │  /api/ws             │       │               │
+│         │    │  (Real-time Events)  │       │               │
+│         │    └──────────────────────┘       │               │
+└─────────┼───────────────┼───────────────────┼───────────────┘
+          │               │                   │
+          ▼               ▼                   ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      Browser (React UI)                     │
+│                                                             │
+│  • HTML/CSS/JS served from embedded assets                  │
+│  • WebSocket for real-time device & transfer updates        │
+│  • HTTP Pipe for file streaming (POST sender → GET receiver)│
+└─────────────────────────────────────────────────────────────┘
 ```
 
-### Key Design: HTTP Piping (Zero-Copy Relay)
+### How File Transfer Works
 
-Files are **never stored on the server**. The sender POSTs the file body to `/api/pipe/:id`, and the receiver GETs the same path. The server connects these two streams directly — a zero-copy relay pattern inspired by [piping-server](https://github.com/nicovideo/piping-server).
+Files are **never stored on the server**. When transferring:
 
-### Hybrid Communication
+1. Sender's browser POSTs file data to `/api/pipe/:transfer_id`
+2. Receiver's browser GETs the same endpoint
+3. Server connects these streams directly — bytes flow through without touching disk
 
-- **WebSocket** — Real-time metadata sync: pool updates, device join/leave, transfer progress events
-- **HTTP Piping** — Actual file data streaming: sender uploads via POST, receiver downloads via GET, server relays bytes without touching disk
+This "HTTP piping" pattern enables unlimited file sizes with constant memory usage.
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
+| Component | Technology |
+|-----------|------------|
 | Backend | Rust, Axum 0.8, Tokio |
 | Frontend | React 19, TypeScript, Vite 6 |
 | Styling | Tailwind CSS v4 |
 | Animations | Framer Motion 11 |
 | State | Zustand 5 |
 | Discovery | mdns-sd (mDNS/DNS-SD) |
-| Security | rustls + rcgen (self-signed TLS) |
 | QR | qrcode (Rust SVG), html5-qrcode (camera) |
-| Embedded | rust-embed (production SPA serving) |
-
-## Project Structure
-
-```
-├── Cargo.toml              # Workspace root
-├── crates/
-│   ├── yafts-core/         # Shared types, errors, config
-│   ├── yafts-pipe/         # HTTP piping engine (zero-copy relay)
-│   ├── yafts-pool/         # Shared pool + session state
-│   ├── yafts-discovery/    # mDNS service advertisement/browsing
-│   ├── yafts-security/     # TLS, tokens, auth middleware
-│   ├── yafts-qr/           # QR code generation (SVG + terminal)
-│   └── yafts-server/       # Main binary (Axum server, CLI, router)
-├── web/
-│   ├── src/
-│   │   ├── components/     # React UI components
-│   │   ├── pages/          # Route pages (Home, Session, Settings)
-│   │   ├── stores/         # Zustand state stores
-│   │   ├── hooks/          # Custom hooks (WebSocket)
-│   │   ├── services/       # API client
-│   │   ├── types/          # TypeScript type definitions
-│   │   └── styles/         # Tailwind CSS + custom theme
-│   └── dist/               # Built frontend (embedded in binary)
-├── build.ps1               # Production build script
-└── dev.ps1                 # Development mode script
-```
+| Embedded | rust-embed (SPA serving) |
 
 ## Quick Start
 
@@ -87,61 +73,86 @@ Files are **never stored on the server**. The sender POSTs the file body to `/ap
 - [Rust](https://rustup.rs/) (stable)
 - [Node.js](https://nodejs.org/) (v18+)
 
-### Development
-
-```powershell
-# Start both frontend dev server and Rust backend
-.\dev.ps1
-
-# Or manually:
-cd web && npm install && npx vite --host     # Terminal 1 — :5173
-cargo run -- --no-tls --no-mdns              # Terminal 2 — :7878
-```
-
-Frontend dev server (`:5173`) proxies `/api` requests to the Rust backend (`:7878`).
-
 ### Production Build
 
 ```powershell
+# Build frontend
+cd web && npm install && npm run build && cd ..
+
+# Build Rust binary (embeds frontend)
+cargo build --release
+
+# Run
+.\target\release\yafts.exe
+```
+
+Or use the build script:
+
+```powershell
 .\build.ps1
-
-# Run the single binary (web UI embedded)
-.\target\release\yafts-server.exe
 ```
 
-### CLI Options
+### Development
+
+```powershell
+# Terminal 1 — Frontend dev server (:3000)
+cd web && npm install && npm run dev
+
+# Terminal 2 — Rust backend (:7878)
+cargo run
+```
+
+The Vite dev server proxies `/api` requests to the Rust backend.
+
+## CLI Options
 
 ```
-yafts-server [OPTIONS]
+yafts [OPTIONS]
 
 Options:
   -p, --port <PORT>        Server port [default: 7878]
-  -n, --name <NAME>        Device name [default: hostname]
-      --no-tls             Disable TLS
-      --no-mdns            Disable mDNS discovery
-      --open               Open browser on start
-      --data-dir <PATH>    Data directory for certs
+  -n, --name <NAME>        Device display name
   -b, --bind <ADDR>        Bind address [default: 0.0.0.0]
+      --tls                Enable TLS (disabled by default)
+      --no-mdns            Disable mDNS discovery
+      --no-open            Don't auto-open browser
+      --data-dir <PATH>    Data directory [default: yafts-data]
 ```
 
-## How It Works
+## Usage
 
-1. **Host** starts the server — a QR code and short pairing code are displayed
-2. **Peers** scan the QR or enter the code to join the session
-3. Devices appear in the pool — drag & drop files to share them
-4. Files are listed in the shared pool (metadata only, no server storage)
-5. When a peer clicks to download, an HTTP pipe is established:
-   - Sender's browser POSTs the file data to `/api/pipe/:transfer_id`
-   - Receiver's browser GETs the same endpoint
-   - Server relays the stream directly — zero disk usage
-6. Chunk-based resume support: large files are split into chunks, each piped independently
+1. **Start the server** — Run `yafts.exe`, browser opens automatically
+2. **Share the session** — Other devices scan the QR code or enter the pairing code
+3. **Transfer files** — Drag & drop files to share, click to download
+4. **Real-time sync** — All connected devices see the shared pool instantly
+
+## Project Structure
+
+```
+├── crates/
+│   ├── yafts-core/         # Shared types, config, constants
+│   ├── yafts-pipe/         # HTTP piping engine
+│   ├── yafts-pool/         # Shared pool & session state
+│   ├── yafts-discovery/    # mDNS advertisement
+│   ├── yafts-security/     # TLS, tokens, auth
+│   ├── yafts-qr/           # QR code generation
+│   └── yafts-server/       # Main binary (Axum server)
+├── web/
+│   ├── src/
+│   │   ├── components/     # React components (NeonRadar, Header, Pool, etc.)
+│   │   ├── pages/          # Home, Session, Settings
+│   │   ├── stores/         # Zustand stores (device, transfer, UI)
+│   │   └── hooks/          # WebSocket hook
+│   └── dist/               # Built frontend (embedded in binary)
+├── build.ps1               # Production build script
+└── dev.ps1                 # Development script
+```
 
 ## Security
 
-- **TLS**: Auto-generated self-signed certificates (rustls + rcgen)
-- **Session tokens**: 32-byte random hex tokens, constant-time comparison
-- **Certificate fingerprint**: Included in QR code for TOFU verification
-- **Auth middleware**: Bearer token or `?token=` query parameter on all API routes
+- **Session Tokens** — Random 32-byte tokens for session authentication
+- **Local Network** — Server binds to LAN, no internet exposure
+- **TLS Support** — Optional self-signed certificates (--tls flag)
 
 ## License
 
