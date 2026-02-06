@@ -2,17 +2,15 @@
 
 High-performance, secure file transfer system for LAN devices. Single Rust binary with embedded React Web UI, zero-copy HTTP piping, QR code pairing, and shared pool architecture.
 
-![YAFTS](https://img.shields.io/badge/version-0.1.0-cyan) ![Rust](https://img.shields.io/badge/rust-stable-orange) ![License](https://img.shields.io/badge/license-MIT-green)
-
 ## Features
 
-- 🚀 **Zero-Copy Streaming** — Files never touch the server disk, streamed directly between devices
-- 📱 **QR Code Pairing** — Instant mobile connection via camera scan
-- 🔒 **Local Network Only** — No cloud, no internet, your data stays private
-- 🎨 **Modern Cyber UI** — Neon-themed interface with smooth animations
-- 📦 **Single Binary** — Frontend embedded in Rust executable, no separate server needed
-- 📡 **mDNS Discovery** — Automatic device discovery on local network
-- 📱 **Mobile Responsive** — Optimized for both desktop and mobile screens
+- **Zero-Copy Streaming** — Files never touch the server disk, streamed directly between devices
+- **QR Code Pairing** — Instant mobile connection via camera scan
+- **Local Network Only** — No cloud, no internet, your data stays private
+- **Modern Cyber UI** — Neon-themed interface with smooth animations
+- **Single Binary** — Frontend embedded in Rust executable, no separate server needed
+- **mDNS Discovery** — Automatic device discovery on local network
+- **Mobile Responsive** — Optimized for both desktop and mobile screens
 
 ## Architecture
 
@@ -37,9 +35,9 @@ High-performance, secure file transfer system for LAN devices. Single Rust binar
 ┌─────────────────────────────────────────────────────────────┐
 │                      Browser (React UI)                     │
 │                                                             │
-│  • HTML/CSS/JS served from embedded assets                  │
-│  • WebSocket for real-time device & transfer updates        │
-│  • HTTP Pipe for file streaming (POST sender → GET receiver)│
+│  - HTML/CSS/JS served from embedded assets                  │
+│  - WebSocket for real-time device & transfer updates        │
+│  - HTTP Pipe for file streaming (POST sender → GET receiver)│
 └─────────────────────────────────────────────────────────────┘
 ```
 
